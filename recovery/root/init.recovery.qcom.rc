@@ -25,27 +25,56 @@
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #
 
-on boot
-    setprop ro.boot.vbmeta.avb_version 1.1
-    setprop ro.boot.avb_version 1.1
+import /init.recovery.qcom_decrypt.rc
 
-    # load touch modules
-    insmod /vendor/lib/modules/1.1/sec_tsp_log.ko
-    insmod /vendor/lib/modules/1.1/sec_tclm_v2.ko
-    insmod /vendor/lib/modules/1.1/sec_secure_touch.ko
-    insmod /vendor/lib/modules/1.1/sec_common_fn.ko
-    insmod /vendor/lib/modules/1.1/sec_tsp_dumpkey.ko
-    insmod /vendor/lib/modules/1.1/sec_cmd.ko
-    insmod /vendor/lib/modules/1.1/slsi_ts.ko
+on init
+    # unlink /efs > /mnt/vendor/efs
+    rm /efs
+    mkdir /efs
+    mkdir /sec_efs
+
+    # to cut charging battery path
+    write /sys/class/power_supply/battery/siop_level 0
+    setprop prepdecrypt.setpatch true
 
 on fs
     wait /dev/block/platform/soc/${ro.boot.bootdevice}
     symlink /dev/block/platform/soc/${ro.boot.bootdevice} /dev/block/bootdevice
 
+    # Mount firmware
+    mkdir /vendor/firmware_mnt
+    mount vfat /dev/block/bootdevice/by-name/apnhlos /vendor/firmware_mnt
+
+    # Mount efs
+    mkdir /mnt/vendor/efs
+    mount ext4 /dev/block/bootdevice/by-name/efs /mnt/vendor/efs
+
     export ANDROID_ROOT /system_root
 
-#to cut charging battery path
-    write /sys/class/power_supply/battery/siop_level 0
+on boot
+    setprop ro.boot.vbmeta.avb_version 1.1
+    setprop ro.boot.avb_version 1.1
+
+    # load touch modules
+    insmod /vendor/lib/modules/1.1/sec_cmd.ko
+    insmod /vendor/lib/modules/1.1/sec_common_fn.ko
+    insmod /vendor/lib/modules/1.1/sec_secure_touch.ko
+    insmod /vendor/lib/modules/1.1/sec_tclm_v2.ko
+    insmod /vendor/lib/modules/1.1/sec_tsp_dumpkey.ko
+    insmod /vendor/lib/modules/1.1/sec_tsp_log.ko
+    insmod /vendor/lib/modules/1.1/slsi_ts.ko
+
+on property:crypto.ready=1
+    start keymint-default
+    start keymaster-sb-4-0
+
+on property:crypto.ready=0
+    stop keymaster-sb-4-0
+    stop keymint-default
+
+on property:twrp.user.0.decrypt=*
+    umount /vendor/firmware_mnt
+    umount /mnt/vendor/efs
 
 on property:ro.boot.usbcontroller=*
     setprop sys.usb.controller ${ro.boot.usbcontroller}
