@@ -1,0 +1,11 @@
+# Samsung keymaster@4.0 (mdfpp) default service actions.
+# The keymaster-4-0 service itself is defined by twrp-common
+# init.recovery.qcom_decrypt.rc pointing at /system/bin/android.hardware.keymaster@4.0-service.
+on post-fs
+    mkdir /mnt/vendor/efs/DAK 0775 system system
+    restorecon -R /mnt/vendor/efs/DAK
+    chown system system /mnt/vendor/efs/DAK/gakkeybox
+    chmod 0644 /mnt/vendor/efs/DAK/gakkeybox
+
+on post-fs-data
+    mkdir /data/vendor/keymaster 0775 system system

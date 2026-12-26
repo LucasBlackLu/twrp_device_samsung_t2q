@@ -65,12 +65,10 @@ on boot
     insmod /vendor/lib/modules/1.1/slsi_ts.ko
 
 on property:crypto.ready=1
-    start keymint-default
     start keymaster-sb-4-0
 
 on property:crypto.ready=0
     stop keymaster-sb-4-0
-    stop keymint-default
 
 on property:twrp.user.0.decrypt=*
     umount /vendor/firmware_mnt
