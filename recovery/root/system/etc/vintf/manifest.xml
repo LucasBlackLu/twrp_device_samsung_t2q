@@ -1,0 +1,19 @@
+<!--
+    Minimal framework VINTF manifest for recovery. hwservicemanager reads
+    /system/etc/vintf/manifest.xml (and legacy /system/manifest.xml); without
+    it every HAL lookup logs "Cannot read /system/manifest.xml: No such file
+    or directory" / "Device is missing framework manifest". Only the manager
+    HAL is needed in recovery.
+-->
+<manifest version="1.0" type="framework">
+    <hal format="hidl">
+        <name>android.hidl.manager</name>
+        <transport>hwbinder</transport>
+        <version>1.2</version>
+        <interface>
+            <name>IServiceManager</name>
+            <instance>default</instance>
+        </interface>
+        <fqname>@1.2::IServiceManager/default</fqname>
+    </hal>
+</manifest>
