@@ -209,9 +209,24 @@ if ! mount | grep /vendor >/dev/null; then
 fi
 
 vendor_free_size_check
-disable_fbe
-disable_fde
 disable_recovery_restoration
+
+# Disabling FBE/FDE (fileencryption -> encryptable) only makes sense after a
+# Format Data: on already-encrypted data the stock OS can no longer decrypt
+# /data with an encryptable fstab and hangs at the boot logo. Keep encryption
+# intact by default so stock stays bootable; opt in with --disable-encryption
+# (and Format Data afterwards).
+case "$1" in
+  --disable-encryption)
+    echo " - Disabling encryption (Format Data afterwards required)..."
+    disable_fbe
+    disable_fde
+    ;;
+  *)
+    echo " - Keeping encryption intact so stock stays bootable."
+    echo "   Run with --disable-encryption after Format Data to disable FBE/FDE."
+    ;;
+esac
 
 echo " - Unmounting /vendor..."
 umount /vendor
