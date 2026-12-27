@@ -3,6 +3,7 @@ on init
     chown system system /sys/class/timed_output/vibrator/enable
     chown system system /sys/class/timed_output/vibrator/intensity
 
-# The service itself is defined in init.recovery.qcom.rc with
-# seclabel u:r:recovery:s0 and class main (auto-start). Defining it here too
-# would be a duplicate definition; recovery init keeps only the first.
+# No vibrator service is started: TWRP drives the cs40l2x motor through the
+# timed_output enable node (TW_USE_SAMSUNG_HAPTICS) with the cs40l25a firmware.
+# The Samsung AIDL HAL crash-loops on addService when recovery is entered from
+# the OS, so only the sysfs ownership is set up here.

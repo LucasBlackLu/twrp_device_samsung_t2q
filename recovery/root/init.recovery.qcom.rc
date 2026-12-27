@@ -62,16 +62,41 @@ on init
     chown system system /sys/class/timed_output/vibrator/intensity
     chown system system /sys/class/timed_output/vibrator/cp_trigger_index
 
-# Samsung AIDL vibrator HAL (android.hardware.vibrator.IVibrator/default).
-# It initialises the cs40l2x digital scale so haptics work; TWRP calls it via
-# TW_SUPPORT_INPUT_AIDL_HAPTICS. Recovery init does not parse /vendor/etc/init,
-# so define the service here; class main auto-starts it.
-service vendor.vibrator-default /vendor/bin/hw/android.hardware.vibrator-service.samsung
-    class main
-    seclabel u:r:recovery:s0
-    user system
-    group system
-    shutdown critical
+    # Create the cpuset capacity subgroups libprocessgroup expects when applying
+    # task profiles (ServiceCapacityLow / ProcessCapacityHigh / ...). Recovery
+    # mounts the cpuset root but not these children, so every service start logs
+    # "failed to open /dev/cpuset/<group>/cgroup.procs: No such file or directory".
+    mkdir /dev/cpuset/foreground 0750 root system
+    mkdir /dev/cpuset/background 0750 root system
+    mkdir /dev/cpuset/system-background 0750 root system
+    mkdir /dev/cpuset/top-app 0750 root system
+    mkdir /dev/cpuset/audio-app 0750 root system
+    mkdir /dev/cpuset/foreground-boost 0750 root system
+    write /dev/cpuset/foreground/cpus 0-7
+    write /dev/cpuset/foreground/mems 0
+    write /dev/cpuset/background/cpus 0-7
+    write /dev/cpuset/background/mems 0
+    write /dev/cpuset/system-background/cpus 0-7
+    write /dev/cpuset/system-background/mems 0
+    write /dev/cpuset/top-app/cpus 0-7
+    write /dev/cpuset/top-app/mems 0
+    write /dev/cpuset/audio-app/cpus 0-7
+    write /dev/cpuset/audio-app/mems 0
+    write /dev/cpuset/foreground-boost/cpus 0-7
+    write /dev/cpuset/foreground-boost/mems 0
+    chown system system /dev/cpuset/foreground/cgroup.procs
+    chown system system /dev/cpuset/background/cgroup.procs
+    chown system system /dev/cpuset/system-background/cgroup.procs
+    chown system system /dev/cpuset/top-app/cgroup.procs
+    chmod 0660 /dev/cpuset/foreground/cgroup.procs
+    chmod 0660 /dev/cpuset/background/cgroup.procs
+    chmod 0660 /dev/cpuset/system-background/cgroup.procs
+    chmod 0660 /dev/cpuset/top-app/cgroup.procs
+
+# Haptics use the timed_output node directly (TW_USE_SAMSUNG_HAPTICS); the
+# cs40l25a firmware initialises the cs40l2x motor. The Samsung AIDL vibrator
+# HAL is not started: it crash-loops on AServiceManager_addService when
+# recovery is entered from the OS (androidboot.boot_recovery=1).
 
 on fs
     wait /dev/block/platform/soc/${ro.boot.bootdevice}
