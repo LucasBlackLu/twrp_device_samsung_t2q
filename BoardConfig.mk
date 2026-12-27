@@ -155,6 +155,11 @@ TW_HAS_DOWNLOAD_MODE := true
 TW_INCLUDE_NTFS_3G := true
 TW_USE_NEW_MINADBD := true
 TW_INPUT_BLACKLIST := "hbtp_vm"
+# Route GUI haptics through the Samsung AIDL vibrator HAL: the cs40l2x
+# motor needs the HAL to initialise the digital scale, plain timed_output
+# writes stay silent (dig scale 0). FIX_OFF sends the explicit off.
+TW_SUPPORT_INPUT_AIDL_HAPTICS := true
+TW_SUPPORT_INPUT_AIDL_HAPTICS_FIX_OFF := true
 TW_EXCLUDE_DEFAULT_USB_INIT := true
 TW_USE_TOOLBOX := true
 TARGET_USES_MKE2FS := true

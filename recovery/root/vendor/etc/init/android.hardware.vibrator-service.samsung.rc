@@ -3,8 +3,6 @@ on init
     chown system system /sys/class/timed_output/vibrator/enable
     chown system system /sys/class/timed_output/vibrator/intensity
 
-service vendor.vibrator-default /vendor/bin/hw/android.hardware.vibrator-service.samsung
-    class hal
-    user system
-    group system
-    shutdown critical
+# The service itself is defined in init.recovery.qcom.rc with
+# seclabel u:r:recovery:s0 and class main (auto-start). Defining it here too
+# would be a duplicate definition; recovery init keeps only the first.

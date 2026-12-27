@@ -58,6 +58,20 @@ on init
     exec - root root -- /sbin/resetprop ro.vendor.build.version.release_or_codename 16
     exec - root root -- /sbin/resetprop ro.vendor.build.security_patch 2026-02-01
     exec - root root -- /sbin/resetprop ro.bootimage.build.version.security_patch 2026-02-01
+    chown system system /sys/class/timed_output/vibrator/enable
+    chown system system /sys/class/timed_output/vibrator/intensity
+    chown system system /sys/class/timed_output/vibrator/cp_trigger_index
+
+# Samsung AIDL vibrator HAL (android.hardware.vibrator.IVibrator/default).
+# It initialises the cs40l2x digital scale so haptics work; TWRP calls it via
+# TW_SUPPORT_INPUT_AIDL_HAPTICS. Recovery init does not parse /vendor/etc/init,
+# so define the service here; class main auto-starts it.
+service vendor.vibrator-default /vendor/bin/hw/android.hardware.vibrator-service.samsung
+    class main
+    seclabel u:r:recovery:s0
+    user system
+    group system
+    shutdown critical
 
 on fs
     wait /dev/block/platform/soc/${ro.boot.bootdevice}
