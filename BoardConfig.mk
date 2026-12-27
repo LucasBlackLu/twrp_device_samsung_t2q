@@ -138,6 +138,10 @@ PLATFORM_VERSION := 16
 # decrypt). /data stays encrypted but is not prompted; flash via sideload.
 TW_INCLUDE_CRYPTO := false
 TW_INCLUDE_RESETPROP := true
+# Crypto is disabled, so BoardConfigSoong does not auto-enable libresetprop;
+# set it explicitly so partitionmanager can override the ro.crypto.* props
+# from vendor/odm build.prop (otherwise "missing libresetprop" errors).
+TW_INCLUDE_LIBRESETPROP := true
 BOARD_USES_QCOM_FBE_DECRYPTION := false
 BOARD_USES_QCOM_DECRYPTION := false
 TW_INCLUDE_CRYPTO_FBE := false
