@@ -117,14 +117,22 @@ DISABLE_ARTIFACT_PATH_REQUIREMENTS := true
 BOARD_AVB_ENABLE := true
 BOARD_AVB_RECOVERY_KEY_PATH := external/avb/test/data/testkey_rsa4096.pem
 BOARD_AVB_RECOVERY_ALGORITHM := SHA256_RSA4096
-BOARD_AVB_RECOVERY_ROLLBACK_INDEX := 1
-BOARD_AVB_RECOVERY_ROLLBACK_INDEX_LOCATION := 1
+BOARD_AVB_RECOVERY_ROLLBACK_INDEX := 2
+BOARD_AVB_RECOVERY_ROLLBACK_INDEX_LOCATION := 6
 BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flag 2
+# The bootloader reads these AVB props from vbmeta and passes them to the
+# skeymaster TA as the root_of_trust (os_version / os_patchlevel). They must
+# match the OS build, otherwise OS-created key blobs are rejected as
+# INVALID_KEY_BLOB (key_os_version > _os_version).
+BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --prop com.android.build.boot.os_version:16
+BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --prop com.android.build.boot.security_patch:2026-02-01
+BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --prop com.android.build.vendor.os_version:16
+BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --prop com.android.build.vendor.security_patch:2026-02-01
 
 # Crypto
-PLATFORM_SECURITY_PATCH := 2025-12-31
-VENDOR_SECURITY_PATCH := 2025-12-31
-PLATFORM_VERSION := 11
+PLATFORM_SECURITY_PATCH := 2026-02-01
+VENDOR_SECURITY_PATCH := 2026-02-01
+PLATFORM_VERSION := 16
 TW_INCLUDE_CRYPTO := true
 TW_INCLUDE_RESETPROP := true
 BOARD_USES_QCOM_FBE_DECRYPTION := true
@@ -135,7 +143,7 @@ TW_DEVICE_VERSION := 1_LucasBlackLu
 TW_THEME := portrait_hdpi
 RECOVERY_SDCARD_ON_DATA := true
 TARGET_RECOVERY_QCOM_RTC_FIX := true
-TARGET_RECOVERY_PIXEL_FORMAT := "RGBX_8888"
+TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
 TW_CUSTOM_CPU_TEMP_PATH := /sys/class/thermal/thermal_zone50/temp
 TW_BRIGHTNESS_PATH := "/sys/class/backlight/panel0-backlight/brightness"
 TW_MAX_BRIGHTNESS := 561

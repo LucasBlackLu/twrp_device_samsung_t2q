@@ -7,3 +7,12 @@ ro.crypto.volume.options=aes-256-xts:aes-256-cts:v2
 ro.security.keystore.keytype=sakv2,gak,sgak,rkp
 ro.hardware.keystore=mdfpp
 ro.hardware.gatekeeper=mdfpp
+
+# Keymaster TA key derivation: match the OS build (Android 16 / 2026-02-01)
+# so the skeymaster TA accepts key blobs created under the OS. The stock
+# vendor props (Android 15 / 2025-04-01) make the TA reject them as
+# INVALID_KEY_BLOB (key_os_version > _os_version).
+ro.vendor.build.version.release=16
+ro.vendor.build.version.release_or_codename=16
+ro.bootimage.build.version.security_patch=2026-02-01
+ro.build.version.release_or_codename=16
