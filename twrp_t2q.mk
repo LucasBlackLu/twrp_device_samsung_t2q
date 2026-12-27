@@ -39,6 +39,9 @@ PRODUCT_PACKAGES += \
 
 PRODUCT_COPY_FILES += $(call find-copy-subdir-files,*,device/samsung/t2q/recovery/root,recovery/root)
 
+# Apply the t2q prepdecrypt.sh override after qcom_decrypt installs its copy
+PRODUCT_PACKAGES += t2q_prepdecrypt_override
+
 ## Device identifier. This must come after all inclusions
 PRODUCT_NAME := twrp_t2q
 PRODUCT_DEVICE := t2q
