@@ -37,6 +37,28 @@ on init
     write /sys/class/power_supply/battery/siop_level 0
     setprop prepdecrypt.setpatch true
 
+    # Keymaster TA key derivation must match the OS build (Android 16 /
+    # 2026-02-01). The stock vendor ramdisk reports Android 15 / 2025-04-01,
+    # which makes the skeymaster TA reject OS-created key blobs as
+    # INVALID_KEY_BLOB. Override before the TA / keystore2 start.
+    setprop ro.vendor.build.version.release 16
+    setprop ro.vendor.build.version.release_or_codename 16
+    setprop ro.vendor.build.security_patch 2026-02-01
+    setprop ro.bootimage.build.version.security_patch 2026-02-01
+    setprop ro.build.version.release_or_codename 16
+
+    # resetprop can override read-only props already set by the stock vendor
+    # ramdisk. The skeymaster TA (libkeymaster_helper.so) reads these at service
+    # start to build the root_of_trust; they must match the OS build before
+    # keymaster-4-0 starts, otherwise OS-created key blobs are INVALID_KEY_BLOB.
+    exec - root root -- /sbin/resetprop ro.build.version.release 16
+    exec - root root -- /sbin/resetprop ro.build.version.release_or_codename 16
+    exec - root root -- /sbin/resetprop ro.build.version.security_patch 2026-02-01
+    exec - root root -- /sbin/resetprop ro.vendor.build.version.release 16
+    exec - root root -- /sbin/resetprop ro.vendor.build.version.release_or_codename 16
+    exec - root root -- /sbin/resetprop ro.vendor.build.security_patch 2026-02-01
+    exec - root root -- /sbin/resetprop ro.bootimage.build.version.security_patch 2026-02-01
+
 on fs
     wait /dev/block/platform/soc/${ro.boot.bootdevice}
     symlink /dev/block/platform/soc/${ro.boot.bootdevice} /dev/block/bootdevice
@@ -49,26 +71,80 @@ on fs
     mkdir /mnt/vendor/efs
     mount ext4 /dev/block/bootdevice/by-name/efs /mnt/vendor/efs
 
+    # Mount persist (spdaemon needs /mnt/vendor/persist/secnvm + iar_db)
+    mkdir /mnt/vendor/persist
+    mount ext4 /dev/block/bootdevice/by-name/persist /mnt/vendor/persist
+
+    # Load NFC/eSE modules early (nfc_sec creates /dev/p61 + /sys/class/nfc_sec/pvdd,
+    # snvm creates /dev/k250a). pvdd step 1 here in on fs so the eSE gets the
+    # inter-phase settling time that stock init.nfc.samsung.rc gives (late-init
+    # pvdd 1 -> post-fs-data pvdd 2 -> boot pvdd 3). Without the gaps the eSE
+    # is not fully initialized and hermesd reports "not provisioned".
+    insmod /vendor/lib/modules/1.1/nfc_sec.ko
+    insmod /vendor/lib/modules/1.1/snvm.ko
+    chmod 0666 /sys/class/nfc_sec/pvdd
+    write /sys/class/nfc_sec/pvdd 1
+
     export ANDROID_ROOT /system_root
 
 on boot
     setprop ro.boot.vbmeta.avb_version 1.1
     setprop ro.boot.avb_version 1.1
 
-    # load touch modules
+    # load touch modules (dependency order: sec_tsp_log is the base symbol
+    # provider; sec_cmd/sec_common_fn/sec_tclm_v2/slsi_ts all depend on it,
+    # so it must load first or finit_module fails with -ENOENT on symbols)
+    insmod /vendor/lib/modules/1.1/sec_tsp_log.ko
     insmod /vendor/lib/modules/1.1/sec_cmd.ko
     insmod /vendor/lib/modules/1.1/sec_common_fn.ko
     insmod /vendor/lib/modules/1.1/sec_secure_touch.ko
     insmod /vendor/lib/modules/1.1/sec_tclm_v2.ko
     insmod /vendor/lib/modules/1.1/sec_tsp_dumpkey.ko
-    insmod /vendor/lib/modules/1.1/sec_tsp_log.ko
     insmod /vendor/lib/modules/1.1/slsi_ts.ko
 
+    # Enable hwservicemanager (TWRP defaults hwservicemanager.disabled=true,
+    # which makes isHidlSupported() return false and gatekeeper/keymaster
+    # cannot register their HIDL services). Set false + ready before the
+    # Samsung crypto services start.
+    setprop hwservicemanager.disabled false
+    setprop hwservicemanager.ready true
+
+    # eSE power-up steps 2 and 3, staged after the touch module load and
+    # hwservicemanager setup so the eSE has settling time between pvdd steps
+    # (mirrors stock post-fs-data pvdd 2 -> boot pvdd 3).
+    write /sys/class/nfc_sec/pvdd 2
+    chown system system /dev/k250a
+    chmod 0660 /dev/k250a
+    chown system system /dev/p61
+    chmod 0660 /dev/p61
+    # Give the eSE time to settle after pvdd 2 before pvdd 3 (stock spreads
+    # these across post-fs-data and boot; recovery has no post-fs-data).
+    exec -- /system/bin/sleep 1
+    write /sys/class/nfc_sec/pvdd 3
+    mkdir /data/vendor 0771 root root
+    mkdir /data/vendor/gatekeeper 0770 system system
+    chown system system /data/vendor/gatekeeper
+
 on property:crypto.ready=1
+    mkdir /data/vendor/gatekeeper 0770 system system
+    chown system system /data/vendor/gatekeeper
+    # Pre-create .coldboot so hermesd treats this as a warm boot and skips
+    # "delete all the credentials for the first boot", which would otherwise
+    # wipe the stock-provisioned eSE hvrot and make hvr regeneration fail
+    # (1993), leaving IWeaver unregistered and keymaster-4-0 crashing.
+    write /data/vendor/gatekeeper/.coldboot 1
+    chown system system /data/vendor/gatekeeper/.coldboot
+    chmod 0600 /data/vendor/gatekeeper/.coldboot
+    start hermesd
     start keymaster-sb-4-0
+    start keymaster-4-0
+    start gatekeeper-1-0
 
 on property:crypto.ready=0
+    stop hermesd
     stop keymaster-sb-4-0
+    stop keymaster-4-0
+    stop gatekeeper-1-0
 
 on property:twrp.user.0.decrypt=*
     umount /vendor/firmware_mnt

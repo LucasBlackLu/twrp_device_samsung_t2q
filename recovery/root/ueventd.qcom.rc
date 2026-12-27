@@ -76,3 +76,9 @@ subsystem sound
 
 # tzic driver
 /dev/tzic             0660   system     net_bt_admin
+
+# Samsung mdfpp keymaster / gatekeeper TEE device nodes
+/dev/sp_keymaster         0660   system     system
+/dev/sp_keymaster_ssr     0660   system     system
+/dev/sp_gatekeeper        0660   system     system
+/dev/sp_gatekeeper_ssr    0660   system     system
