@@ -45,7 +45,7 @@ PRODUCT_PACKAGES += t2q_prepdecrypt_override
 ## Device identifier. This must come after all inclusions
 PRODUCT_NAME := twrp_t2q
 PRODUCT_DEVICE := t2q
-PRODUCT_MODEL := SM-G996B
+PRODUCT_MODEL := SM-G9960/SM-G996B
 PRODUCT_BRAND := samsung
 PRODUCT_MANUFACTURER := samsung
 PRODUCT_GMS_CLIENTID_BASE := android-samsung
