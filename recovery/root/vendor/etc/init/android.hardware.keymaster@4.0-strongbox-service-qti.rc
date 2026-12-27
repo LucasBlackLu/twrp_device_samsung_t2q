@@ -3,6 +3,7 @@
 # the start/stop triggers in init.recovery.qcom.rc.
 # Based on afaneh92 android_device_samsung_dm2q recovery/root/vendor layout.
 service keymaster-sb-4-0 /system/bin/android.hardware.keymaster@4.0-strongbox-service-qti
+    interface android.hardware.keymaster@4.0::IKeymasterDevice strongbox
     user root
     group root
     setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib:/system/lib64:/system/lib:/sbin

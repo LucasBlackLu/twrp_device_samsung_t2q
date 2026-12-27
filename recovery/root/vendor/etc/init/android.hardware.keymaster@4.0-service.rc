@@ -1,6 +1,17 @@
-# Samsung keymaster@4.0 (mdfpp) default service actions.
-# The keymaster-4-0 service itself is defined by twrp-common
-# init.recovery.qcom_decrypt.rc pointing at /system/bin/android.hardware.keymaster@4.0-service.
+# Samsung keymaster@4.0 (mdfpp) default service for recovery.
+# Defines vendor.keymaster-4-0 with an explicit interface declaration so
+# hwservicemanager's lazy ctl.interface_start for IKeymasterDevice/default
+# resolves to this service instead of logging "Could not find ... default".
+# seclabel recovery: the ramdisk binary is labelled rootfs, init refuses to
+# start it without an explicit domain. Based on the G9960ZHUBHYD9 vendor rc.
+service vendor.keymaster-4-0 /system/bin/android.hardware.keymaster@4.0-service
+    class early_hal
+    user system
+    group system drmrpc
+    interface android.hardware.keymaster@4.0::IKeymasterDevice default
+    seclabel u:r:recovery:s0
+    setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib:/system/lib64:/system/lib:/sbin
+
 on post-fs
     mkdir /mnt/vendor/efs/DAK 0775 system system
     restorecon -R /mnt/vendor/efs/DAK
