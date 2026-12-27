@@ -1,0 +1,19 @@
+# Samsung DSMS (Device Security Management Service) daemon for recovery.
+# Based on TeamWin android_device_samsung_dm2q dsms_common.rc / dsms.rc and
+# G9960ZHUBHYD9 stock system/etc/init/dsms.rc. Runs as root in TWRP (the stock
+# vendor_dsms uid 5031 is not in the AOSP user database); seclabel recovery so
+# init starts the rootfs-labelled binary.
+service dsmsd /system/bin/dsms
+    class core
+    user root
+    group root
+    seclabel u:r:recovery:s0
+    disabled
+    oneshot
+
+on boot
+    start dsmsd
+
+on post-fs-data
+    mkdir /efs/dsms 0310 root root
+    mkdir /data/local/dsms 0110 root root
