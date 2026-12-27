@@ -1,0 +1,5 @@
+# Samsung gatekeeper@1.0 (mdfpp) service actions.
+# The gatekeeper-1-0 service itself is defined by twrp-common
+# init.recovery.qcom_decrypt.fbe.rc pointing at /system/bin/android.hardware.gatekeeper@1.0-service.
+on post-fs-data
+    mkdir /data/vendor/gatekeeper 0770 system system

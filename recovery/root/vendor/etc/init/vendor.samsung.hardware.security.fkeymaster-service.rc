@@ -1,0 +1,9 @@
+# Samsung SehFkeymaster AIDL HAL. Stock name is vendor.fkeymaster-default.
+# Not used by the TWRP/vold FBE decrypt path; kept available for Samsung
+# security tooling. Based on afaneh92 android_device_samsung_dm2q vendor layout.
+service fkeymaster-default /system/bin/vendor.samsung.hardware.security.fkeymaster-service
+    user root
+    group root
+    setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib:/system/lib64:/system/lib:/sbin
+    disabled
+    seclabel u:r:recovery:s0

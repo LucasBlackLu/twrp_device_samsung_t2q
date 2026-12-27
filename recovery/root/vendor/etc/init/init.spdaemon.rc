@@ -1,0 +1,25 @@
+# SP (Secure Processor) daemon: loads SP applications (sp_keymaster) and
+# creates the /dev/sp_keymaster rpmsg channel needed by the Samsung
+# keymaster/gatekeeper HALs. Binaries live in /system/bin (TWRP layout).
+# Source: G9960ZHUBHYD9 stock vendor/etc/init/init.spdaemon.rc.
+
+on post-fs
+    mkdir /mnt/vendor/persist/iar_db 0770 system system
+    mkdir /mnt/vendor/persist/secnvm 0770 system system
+    start vendor.spdaemon
+    start vendor.sec_nvm
+
+service vendor.spdaemon /system/bin/spdaemon
+    class core
+    user system
+    group system
+    shutdown critical
+    setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib:/system/lib64:/system/lib
+    seclabel u:r:recovery:s0
+
+service vendor.sec_nvm /system/bin/sec_nvm
+    class core
+    user system
+    group system
+    setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib:/system/lib64:/system/lib
+    seclabel u:r:recovery:s0

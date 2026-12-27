@@ -1,0 +1,23 @@
+# Hermes daemon: provides the IWeaver HIDL service (android.hardware.weaver@1.0)
+# and the hermes_secnvm socket used by libhermes_cred / libkeymaster_helper for
+# Samsung keymaster/gatekeeper credential storage. Without it the keymaster HAL
+# segfaults in hermes getService (NULL IWeaver).
+# Source: G9960ZHUBHYD9 stock vendor/etc/init/hermesd.rc (binary in /system/bin).
+
+on post-fs
+    mkdir /data/vendor/gatekeeper 0770 system system
+
+on early-fs
+    chown system system /dev/k250a
+    chmod 0660 /dev/k250a
+    chown system system /dev/ssp
+    chmod 0660 /dev/ssp
+
+service hermesd /system/bin/hermesd /data/vendor/gatekeeper
+    disabled
+    user system
+    socket hermes_secnvm stream 660 system system
+    group system 5678
+    capabilities WAKE_ALARM
+    setenv LD_LIBRARY_PATH /vendor/lib64:/vendor/lib:/system/lib64:/system/lib
+    seclabel u:r:recovery:s0
