@@ -30,6 +30,9 @@ $(call inherit-product, vendor/twrp/config/common.mk)
 # Inherit device configuration
 $(call inherit-product, device/samsung/t2q/device.mk)
 
+# 5.4 kernel lacks MREMAP_DONTUNMAP; disable UFFD GC (must be in product mk)
+PRODUCT_ENABLE_UFFD_GC := false
+
 # Charger
 PRODUCT_PACKAGES += \
     charger_res_images

@@ -17,6 +17,9 @@
 # Dynamic partitions
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
 
+# 5.4 kernel lacks MREMAP_DONTUNMAP (added in 5.7), disable UFFD GC
+PRODUCT_ENABLE_UFFD_GC := false
+
 # fastbootd
 PRODUCT_PACKAGES += \
     android.hardware.fastboot@1.0-impl-mock \
@@ -29,9 +32,8 @@ PRODUCT_PACKAGES += \
 
 # Dependencies
 TARGET_RECOVERY_DEVICE_MODULES += \
-    libion \
     libdmabufheap
 
 RECOVERY_LIBRARY_SOURCE_FILES += \
-    $(TARGET_OUT_SHARED_LIBRARIES)/libion.so \
-    $(TARGET_OUT_SHARED_LIBRARIES)/libdmabufheap.so
+    $(TARGET_OUT_SHARED_LIBRARIES)/libdmabufheap.so \
+    device/samsung/t2q/recovery/libion.so
