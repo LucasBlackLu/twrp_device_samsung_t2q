@@ -18,6 +18,20 @@ ifneq ($(filter t2q, $(TARGET_DEVICE)),)
 
 LOCAL_PATH := $(call my-dir)
 
+# Override the twrp-common prepdecrypt.sh with the t2q OS security patch fix.
+# qcom_decrypt's post-install `cp -Ra crypto/system` overwrites the ramdisk
+# prepdecrypt.sh; this module runs after it (LOCAL_REQUIRED_MODULES) to apply
+# the override that forces the OS security patch / version so the skeymaster
+# TA accepts OS-created key blobs (otherwise INVALID_KEY_BLOB).
+include $(CLEAR_VARS)
+LOCAL_MODULE := t2q_prepdecrypt_override
+LOCAL_MODULE_TAGS := optional
+LOCAL_MODULE_CLASS := ETC
+LOCAL_MODULE_PATH := $(TARGET_ROOT_OUT)/system/bin
+LOCAL_REQUIRED_MODULES := qcom_decrypt
+LOCAL_POST_INSTALL_CMD += cp -f $(LOCAL_PATH)/recovery/root/system/bin/prepdecrypt.sh $(TARGET_ROOT_OUT)/system/bin/prepdecrypt.sh
+include $(BUILD_PHONY_PACKAGE)
+
 include $(call all-makefiles-under,$(LOCAL_PATH))
 
 endif

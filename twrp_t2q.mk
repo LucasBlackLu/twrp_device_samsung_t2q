@@ -30,16 +30,22 @@ $(call inherit-product, vendor/twrp/config/common.mk)
 # Inherit device configuration
 $(call inherit-product, device/samsung/t2q/device.mk)
 
+# 5.4 kernel lacks MREMAP_DONTUNMAP; disable UFFD GC (must be in product mk)
+PRODUCT_ENABLE_UFFD_GC := false
+
 # Charger
 PRODUCT_PACKAGES += \
     charger_res_images
 
 PRODUCT_COPY_FILES += $(call find-copy-subdir-files,*,device/samsung/t2q/recovery/root,recovery/root)
 
+# Apply the t2q prepdecrypt.sh override after qcom_decrypt installs its copy
+PRODUCT_PACKAGES += t2q_prepdecrypt_override
+
 ## Device identifier. This must come after all inclusions
 PRODUCT_NAME := twrp_t2q
 PRODUCT_DEVICE := t2q
-PRODUCT_MODEL := SM-G996X
+PRODUCT_MODEL := SM-G9960/SM-G996B
 PRODUCT_BRAND := samsung
 PRODUCT_MANUFACTURER := samsung
 PRODUCT_GMS_CLIENTID_BASE := android-samsung

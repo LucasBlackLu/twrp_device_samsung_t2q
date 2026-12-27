@@ -55,10 +55,9 @@ TARGET_BOARD_PLATFORM_GPU := qcom-adreno660
 QCOM_BOARD_PLATFORMS += lahaina
 
 # Kernel
-TARGET_PREBUILT_KERNEL := device/samsung/t2q/prebuilt/Image
+TARGET_PREBUILT_KERNEL := device/samsung/t2q/prebuilt/Image.gz
 TARGET_PREBUILT_DTB := device/samsung/t2q/prebuilt/dtb
 BOARD_PREBUILT_DTBOIMAGE := device/samsung/t2q/prebuilt/recoverydtbo
-#BOARD_INCLUDE_DTB_IN_BOOTIMG := true
 BOARD_INCLUDE_RECOVERY_DTBO := true
 TARGET_KERNEL_ARCH := arm64
 
@@ -73,11 +72,14 @@ BOARD_RAMDISK_OFFSET := 0x02000000
 BOARD_KERNEL_SECOND_OFFSET := 0x00000000
 BOARD_KERNEL_TAGS_OFFSET := 0x01e00000
 BOARD_DTB_OFFSET := 0x01f00000
-BOARD_MKBOOTIMG_ARGS := --kernel_offset $(BOARD_KERNEL_OFFSET) --ramdisk_offset $(BOARD_RAMDISK_OFFSET) 
+BOARD_MKBOOTIMG_ARGS := --kernel_offset $(BOARD_KERNEL_OFFSET) --ramdisk_offset $(BOARD_RAMDISK_OFFSET)
 BOARD_MKBOOTIMG_ARGS += --tags_offset $(BOARD_KERNEL_TAGS_OFFSET) --second_offset $(BOARD_KERNEL_SECOND_OFFSET)
 BOARD_MKBOOTIMG_ARGS += --header_version $(BOARD_BOOT_HEADER_VERSION) --pagesize $(BOARD_KERNEL_PAGESIZE) --board "SRPSI24B001"
 BOARD_MKBOOTIMG_ARGS += --dtb $(TARGET_PREBUILT_DTB) --dtb_offset $(BOARD_DTB_OFFSET)
 BOARD_CUSTOM_BOOTIMG_MK := device/samsung/t2q/bootimg.mk
+
+# Manifest
+PRODUCT_ENFORCE_VINTF_MANIFEST_OVERRIDE := true
 
 # Recovery
 BOARD_HAS_LARGE_FILESYSTEM := true
@@ -104,33 +106,50 @@ TARGET_COPY_OUT_VENDOR := vendor
 
 AB_OTA_UPDATER := false
 
+# Properties
+TARGET_VENDOR_PROP += device/samsung/t2q/vendor.prop
+
+# PRODUCT_COPY_FILES directives.
+BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
+DISABLE_ARTIFACT_PATH_REQUIREMENTS := true
+
 # Android Verified Boot
 BOARD_AVB_ENABLE := true
-BOARD_AVB_ROLLBACK_INDEX := $(PLATFORM_SECURITY_PATCH_TIMESTAMP)
 BOARD_AVB_RECOVERY_KEY_PATH := external/avb/test/data/testkey_rsa4096.pem
 BOARD_AVB_RECOVERY_ALGORITHM := SHA256_RSA4096
-BOARD_AVB_RECOVERY_ROLLBACK_INDEX := 1
-BOARD_AVB_RECOVERY_ROLLBACK_INDEX_LOCATION := 1
+BOARD_AVB_RECOVERY_ROLLBACK_INDEX := 2
+BOARD_AVB_RECOVERY_ROLLBACK_INDEX_LOCATION := 6
 BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --flag 2
+# The bootloader reads these AVB props from vbmeta and passes them to the
+# skeymaster TA as the root_of_trust (os_version / os_patchlevel). They must
+# match the OS build, otherwise OS-created key blobs are rejected as
+# INVALID_KEY_BLOB (key_os_version > _os_version).
+BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --prop com.android.build.boot.os_version:16
+BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --prop com.android.build.boot.security_patch:2026-02-01
+BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --prop com.android.build.vendor.os_version:16
+BOARD_AVB_MAKE_VBMETA_IMAGE_ARGS += --prop com.android.build.vendor.security_patch:2026-02-01
 
 # Crypto
-PLATFORM_SECURITY_PATCH := 2029-12-31
-VENDOR_SECURITY_PATCH := 2029-12-31
-PLATFORM_VERSION := 11
+PLATFORM_SECURITY_PATCH := 2026-02-01
+VENDOR_SECURITY_PATCH := 2026-02-01
+PLATFORM_VERSION := 16
+# dm2q approach: disable decryption so TWRP boots straight to the GUI without
+# the password prompt (stock Samsung FBE uses Weaver/spblob that TWRP cannot
+# decrypt). /data stays encrypted but is not prompted; flash via sideload.
 TW_INCLUDE_CRYPTO := false
+TW_INCLUDE_RESETPROP := true
+BOARD_USES_QCOM_FBE_DECRYPTION := false
+BOARD_USES_QCOM_DECRYPTION := false
 TW_INCLUDE_CRYPTO_FBE := false
 TW_INCLUDE_FBE_METADATA_DECRYPT := false
 BOARD_USES_METADATA_PARTITION := true
 
-# PRODUCT_COPY_FILES directives.
-BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES := true
-
 # TWRP specific build flags
-TW_DEVICE_VERSION := Black Lu
+TW_DEVICE_VERSION := 1_LucasBlackLu
 TW_THEME := portrait_hdpi
 RECOVERY_SDCARD_ON_DATA := true
 TARGET_RECOVERY_QCOM_RTC_FIX := true
-TARGET_RECOVERY_PIXEL_FORMAT := "RGBX_8888"
+TARGET_RECOVERY_PIXEL_FORMAT := RGBX_8888
 TW_CUSTOM_CPU_TEMP_PATH := /sys/class/thermal/thermal_zone50/temp
 TW_BRIGHTNESS_PATH := "/sys/class/backlight/panel0-backlight/brightness"
 TW_MAX_BRIGHTNESS := 561
@@ -142,15 +161,18 @@ TW_HAS_DOWNLOAD_MODE := true
 TW_INCLUDE_NTFS_3G := true
 TW_USE_NEW_MINADBD := true
 TW_INPUT_BLACKLIST := "hbtp_vm"
+# Samsung cs40l2x haptics via the timed_output node. With the cs40l25a
+# firmware present the motor initialises and /sys/class/timed_output/
+# vibrator/enable drives it directly; the AIDL HAL crash-loops on
+# addService when recovery is entered from the OS (boot_recovery=1).
+TW_USE_SAMSUNG_HAPTICS := true
 TW_EXCLUDE_DEFAULT_USB_INIT := true
 TW_USE_TOOLBOX := true
 TARGET_USES_MKE2FS := true
 TW_NO_LEGACY_PROPS := true
 TW_NO_BIND_SYSTEM := true
 TW_USE_MODEL_HARDWARE_ID_FOR_DEVICE_ID := true
-TW_BACKUP_EXCLUSIONS := /data/fonts
-TW_DEFAULT_LANGUAGE := zh_CN
-TW_EXTRA_LANGUAGES := true
-TW_INCLUDE_REPACKTOOLS := true
-TW_INCLUDE_LIBRESETPROP := true
-TW_INCLUDE_RESETPROP := true
+
+# TWRP Debug Flags
+TARGET_USES_LOGD := true
+TWRP_INCLUDE_LOGCAT := true
